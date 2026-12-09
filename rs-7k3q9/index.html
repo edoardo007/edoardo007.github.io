@@ -12,56 +12,67 @@
   :root { --bg:#101418; --panel:#1b2229; --text:#f2f5f7; --dim:#9aa7b3; --ok:#35c26b;
           --late:#ff5a4f; --early:#4da3ff; --warn:#ffc93c; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text);
+  /* Every size is in rem and the rem follows the screen, so the page always fits without
+     scrolling: about 31 rem wide and 54 rem tall upright, 66 by 32 on its side. */
+  html { font-size:min(3.2vw, 1.8vh); font-size:min(3.2vw, 1.8dvh); }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--text);
                font-family:system-ui, Roboto, Arial, sans-serif; overscroll-behavior:none; }
-  body { display:flex; flex-direction:column; padding:8px; gap:8px; user-select:none;
-         min-height:100vh; min-height:100dvh; }
-  button { font:inherit; color:var(--text); background:#2b3640; border:0; border-radius:12px;
-           padding:10px 14px; font-weight:600; touch-action:manipulation; }
+  body { display:grid; gap:.5rem; padding:.5rem; user-select:none; height:100vh; height:100dvh;
+         grid-template-columns:minmax(0, 1fr);
+         grid-template-rows:auto auto auto minmax(0, 1fr) auto auto auto auto;
+         grid-template-areas:"top" "sec" "target" "main" "info" "press" "last" "nav"; }
+  #top { grid-area:top; } #sectionBox { grid-area:sec; } #target { grid-area:target; }
+  #main { grid-area:main; } #info { grid-area:info; } #press { grid-area:press; }
+  #last { grid-area:last; } #nav { grid-area:nav; }
+  button, select { font:inherit; color:var(--text); background:#2b3640; border:0;
+                   border-radius:.7rem; padding:.6rem .8rem; font-weight:600;
+                   touch-action:manipulation; white-space:nowrap; }
   button:active { filter:brightness(1.5); }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .panel { background:var(--panel); border-radius:14px; padding:10px 12px; }
+  .row { display:flex; gap:.5rem; align-items:center; min-width:0; }
+  .panel { background:var(--panel); border-radius:.8rem; padding:.5rem .7rem; min-width:0; }
   .dim { color:var(--dim); }
   .num { font-variant-numeric:tabular-nums; }
-  #top { justify-content:space-between; font-size:1.1rem; }
-  #clock { font-size:1.7rem; font-weight:700; }
+  .clip { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #top { justify-content:space-between; font-size:1rem; }
+  #clock { font-size:1.6rem; font-weight:700; }
+  #gps { flex:1; text-align:center; }
   #gps.bad { color:var(--late); } #gps.good { color:var(--ok); }
   #sectionBox .big { font-size:1.4rem; font-weight:700; }
-  #startBtns button { flex:1 1 30%; padding:16px 8px; font-size:1.2rem; }
+  #startBtns button { flex:1; padding:.9rem .3rem; font-size:1.15rem; }
   #startNext { background:#1f6f3f; } #startNow { background:#7a5b12; }
-  #adjust button { flex:1; padding:10px 0; }
-  #target { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
-  #ctrlName { font-size:2.6rem; font-weight:800; }
-  #top > *, #info > * { white-space:nowrap; }
-  @media (max-width:520px) {
-    #clock { font-size:1.4rem; } #ctrlName { font-size:2rem; } #ideal { font-size:1.1rem; }
-    #countdown { font-size:1.5rem; } #info { font-size:1.05rem; }
-    #startBtns button { font-size:1rem; padding:14px 4px; } #verdict { font-size:1.5rem; }
-    #press button { font-size:2.6rem; }
-  }
-  #ideal { text-align:right; font-size:1.35rem; }
-  #countdown { font-size:1.9rem; font-weight:700; }
-  #main { flex:1 0 auto; display:flex; flex-direction:column; justify-content:center;
-          align-items:center; padding:12px; }
-  #advice { font-size:clamp(90px, min(34vw, 28vh), 420px); font-weight:800; line-height:1; }
-  #adviceLabel { font-size:1.2rem; }
-  #verdict { font-size:2rem; font-weight:800; margin-top:6px; }
+  #adjust button { flex:1; padding:.5rem 0; }
+  #target { display:flex; justify-content:space-between; align-items:center; gap:.6rem; }
+  #ctrlName { font-size:2.5rem; font-weight:800; line-height:1.1; }
+  #ideal { text-align:right; font-size:1.25rem; white-space:nowrap; }
+  #countdown { font-size:1.7rem; font-weight:700; }
+  #main { display:flex; flex-direction:column; justify-content:center; align-items:center;
+          min-height:0; overflow:hidden; container-type:size; }
+  #adviceLabel { font-size:1.05rem; }
+  #advice { font-size:9rem; font-size:min(58cqh, 44cqw); font-weight:800; line-height:1; }
+  #verdict { font-size:1.8rem; font-weight:800; white-space:nowrap; }
   .late { color:var(--late); } .early { color:var(--early); } .ok { color:var(--ok); }
-  #info { justify-content:space-between; font-size:1.3rem; }
-  #press button { flex:1; padding:0; height:clamp(96px, 19vh, 240px); font-size:3.2rem;
-                  font-weight:800;
-                  border-radius:18px; }
+  #info { justify-content:space-between; font-size:1.15rem; white-space:nowrap; }
+  #press button { flex:1; padding:0; height:9rem; font-size:3.4rem; font-weight:800;
+                  border-radius:1rem; }
   #b500 { background:#3b4a8a; } #b250 { background:#7a4a9a; } #b100 { background:#a4462f; }
-  #press button.used { outline:5px solid var(--warn); }
-  #nav button { flex:1; padding:14px 0; font-size:1.2rem; }
-  #last { font-size:1.15rem; min-height:1.5em; }
-  dialog { background:var(--panel); color:var(--text); border:0; border-radius:14px;
-           width:min(96vw, 700px); max-height:94vh; }
+  #press button.used { outline:.3rem solid var(--warn); outline-offset:-.3rem; }
+  #nav button { flex:1; padding:.8rem 0; font-size:1.1rem; }
+  #last { font-size:1rem; height:2.4rem; line-height:1.4rem; }
+  @media (orientation:landscape) {
+    html { font-size:min(1.5vw, 3vh); font-size:min(1.5vw, 3dvh); }
+    body { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+           grid-template-rows:auto auto auto auto minmax(0, 1fr) auto;
+           grid-template-areas:"top top" "sec main" "target main" "info main" "last press"
+                               "nav press"; }
+    #press { align-items:stretch; } #press button { height:auto; min-height:0; }
+  }
+  dialog { background:var(--panel); color:var(--text); border:0; border-radius:.8rem;
+           width:min(96vw, 46rem); max-height:94vh; font-size:max(1rem, 14px); }
   dialog::backdrop { background:#000a; }
+  dialog .row { flex-wrap:wrap; }
   textarea { width:100%; height:44vh; background:#0c1014; color:var(--text); border:1px solid #344;
-             border-radius:8px; font:14px/1.3 ui-monospace, Consolas, monospace; padding:8px; }
-  select { font:inherit; background:#2b3640; color:var(--text); border:0; border-radius:10px;
-           padding:8px; }
+             border-radius:.5rem; font:max(.9rem, 13px)/1.3 ui-monospace, Consolas, monospace;
+             padding:.5rem; }
   pre { white-space:pre-wrap; font-size:.9rem; }
 </style>
 </head>
@@ -69,28 +80,28 @@
 
 <div id="top" class="row">
   <span id="clock" class="num">--:--:--.-</span>
-  <span id="gps" class="bad">GPS: waiting</span>
+  <span id="gps" class="bad clip">GPS: waiting</span>
   <select id="stageSel"></select>
   <button id="setBtn">Settings</button>
 </div>
 
 <div id="sectionBox" class="panel">
   <div class="row" style="justify-content:space-between">
-    <span>Section <b id="secName">-</b></span>
+    <span class="clip">Section <b id="secName">-</b></span>
     <span>start <span id="secStart" class="big num">not set</span></span>
   </div>
-  <div id="startBtns" class="row" style="margin-top:8px">
+  <div id="startBtns" class="row" style="margin-top:.5rem">
     <button id="startNext">START next minute</button>
-    <button id="startNow">START now (this minute)</button>
+    <button id="startNow">START this minute</button>
   </div>
-  <div id="adjust" class="row" style="margin-top:8px">
+  <div id="adjust" class="row" style="margin-top:.5rem">
     <button data-adj="-60">-1 min</button><button data-adj="60">+1 min</button>
     <button id="clearStart">clear</button>
   </div>
 </div>
 
 <div id="target" class="panel">
-  <div><div class="dim">next control</div><div id="ctrlName">-</div></div>
+  <div class="clip"><div class="dim">next control</div><div id="ctrlName" class="clip">-</div></div>
   <div id="ideal">
     <div>pass at <b id="idealClock" class="num">--:--:--.-</b></div>
     <div class="dim">from start <span id="idealRel" class="num">-</span></div>
@@ -116,7 +127,7 @@
   <button id="b100" data-d="100">100</button>
 </div>
 
-<div id="last" class="panel num dim"></div>
+<div id="last" class="panel num dim clip"></div>
 
 <div id="nav" class="row">
   <button id="prev">&lt; previous</button>
@@ -342,7 +353,7 @@ function renderStatic() {
   $("idealClock").textContent = c && t0 != null ? fmtClock(t0 + c.t * 1000, true) : "--:--:--.-";
   var last = st.log[st.log.length - 1];
   $("last").textContent = last ? "last: " + last.name + "  estimated " + signed(last.dif) +
-    " s  (passed " + last.at + ", ideal " + last.ideal + ")" : "";
+    " s  (passed " + last.at + ")" : "";
 }
 
 function recordPass(c, idealMs, passMs) {
@@ -360,11 +371,11 @@ function tick() {
   // GPS status
   var age = tracker.last ? (Date.now() - tracker.last.rx) / 1000 : 99;
   var g = $("gps");
-  if (age > 3) { g.className = "bad"; g.textContent = gpsError || "GPS: no fix"; }
+  if (age > 3) { g.className = "bad clip"; g.textContent = gpsError || "GPS: no fix"; }
   else {
     var hz = gpsTimes.length > 1 ?
       (gpsTimes.length - 1) * 1000 / (gpsTimes[gpsTimes.length - 1] - gpsTimes[0]) : 0;
-    g.className = "good";
+    g.className = "good clip";
     g.textContent = "GPS " + hz.toFixed(hz < 3 ? 1 : 0) + " Hz  +-" +
       (gpsAcc == null ? "?" : gpsAcc.toFixed(0)) + " m";
   }

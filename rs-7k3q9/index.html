@@ -12,9 +12,10 @@
   :root { --bg:#101418; --panel:#1b2229; --text:#f2f5f7; --dim:#9aa7b3; --ok:#35c26b;
           --late:#ff5a4f; --early:#4da3ff; --warn:#ffc93c; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text);
                font-family:system-ui, Roboto, Arial, sans-serif; overscroll-behavior:none; }
-  body { display:flex; flex-direction:column; padding:8px; gap:8px; user-select:none; }
+  body { display:flex; flex-direction:column; padding:8px; gap:8px; user-select:none;
+         min-height:100vh; min-height:100dvh; }
   button { font:inherit; color:var(--text); background:#2b3640; border:0; border-radius:12px;
            padding:10px 14px; font-weight:600; touch-action:manipulation; }
   button:active { filter:brightness(1.5); }
@@ -31,16 +32,24 @@
   #adjust button { flex:1; padding:10px 0; }
   #target { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
   #ctrlName { font-size:2.6rem; font-weight:800; }
+  #top > *, #info > * { white-space:nowrap; }
+  @media (max-width:520px) {
+    #clock { font-size:1.4rem; } #ctrlName { font-size:2rem; } #ideal { font-size:1.1rem; }
+    #countdown { font-size:1.5rem; } #info { font-size:1.05rem; }
+    #startBtns button { font-size:1rem; padding:14px 4px; } #verdict { font-size:1.5rem; }
+    #press button { font-size:2.6rem; }
+  }
   #ideal { text-align:right; font-size:1.35rem; }
   #countdown { font-size:1.9rem; font-weight:700; }
-  #main { flex:1; display:flex; flex-direction:column; justify-content:center;
-          align-items:center; min-height:0; }
-  #advice { font-size:min(34vw, 30vh); font-weight:800; line-height:1; }
+  #main { flex:1 0 auto; display:flex; flex-direction:column; justify-content:center;
+          align-items:center; padding:12px; }
+  #advice { font-size:clamp(90px, min(34vw, 28vh), 420px); font-weight:800; line-height:1; }
   #adviceLabel { font-size:1.2rem; }
   #verdict { font-size:2rem; font-weight:800; margin-top:6px; }
   .late { color:var(--late); } .early { color:var(--early); } .ok { color:var(--ok); }
   #info { justify-content:space-between; font-size:1.3rem; }
-  #press button { flex:1; padding:0; height:19vh; font-size:3.2rem; font-weight:800;
+  #press button { flex:1; padding:0; height:clamp(96px, 19vh, 240px); font-size:3.2rem;
+                  font-weight:800;
                   border-radius:18px; }
   #b500 { background:#3b4a8a; } #b250 { background:#7a4a9a; } #b100 { background:#a4462f; }
   #press button.used { outline:5px solid var(--warn); }
@@ -363,7 +372,8 @@ function tick() {
     $("countdown").textContent = "-";
     $("advice").textContent = "--"; $("togo").textContent = "--"; $("err").textContent = "--";
     $("verdict").className = "dim";
-    $("verdict").textContent = !c ? "stage finished" : "set the section start";
+    $("verdict").textContent = !section() ? "no controls: check Settings" :
+      !c ? "stage finished" : "set the section start";
     return;
   }
   var ideal = t0 + c.t * 1000, left = (ideal - t) / 1000;

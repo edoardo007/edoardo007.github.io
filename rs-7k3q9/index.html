@@ -88,7 +88,6 @@
   <span id="gps" class="bad clip">GPS: waiting</span>
   <select id="stageSel"></select>
   <button id="setBtn">Settings</button>
-  <button id="fullBtn" aria-label="Full screen">&#x26F6;</button>
 </div>
 
 <div id="sectionBox" class="panel">
@@ -522,19 +521,6 @@ if (navigator.geolocation) {
   navigator.geolocation.watchPosition(onFix, onGpsError,
     { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 } else { gpsError = "GPS: not available in this browser"; }
-
-// Full screen: hidden where the browser cannot do it (e.g. iPhone).
-(function () {
-  var el = document.documentElement, b = $("fullBtn");
-  var enter = el.requestFullscreen || el.webkitRequestFullscreen;
-  var exit = document.exitFullscreen || document.webkitExitFullscreen;
-  if (!enter || !exit) { b.style.display = "none"; return; }
-  b.onclick = function () {
-    var on = document.fullscreenElement || document.webkitFullscreenElement;
-    var r = on ? exit.call(document) : enter.call(el);
-    if (r && r.catch) r.catch(function () {});
-  };
-})();
 
 // Keep the screen on.
 var lock = null;

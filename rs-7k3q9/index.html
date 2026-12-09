@@ -9,8 +9,8 @@
 <link rel="icon" href="icon-192.png">
 <title>Regularity speed</title>
 <style>
-  :root { --bg:#101418; --panel:#1b2229; --text:#f2f5f7; --dim:#9aa7b3; --ok:#35c26b;
-          --late:#ff5a4f; --early:#4da3ff; --warn:#ffc93c; }
+  :root { --bg:#101418; --panel:#1b2229; --text:#f2f5f7; --dim:#9aa7b3; --green:#35c26b;
+          --red:#ff5a4f; --warn:#ffc93c; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   /* Every size is in rem and the rem follows the screen, so the page always fits without
      scrolling: about 31 rem wide and 54 rem tall upright, 66 by 32 on its side. */
@@ -28,6 +28,7 @@
                    border-radius:.7rem; padding:.6rem .8rem; font-weight:600;
                    touch-action:manipulation; white-space:nowrap; }
   button:active { filter:brightness(1.5); }
+  button:disabled, select:disabled { opacity:.35; }
   .row { display:flex; gap:.5rem; align-items:center; min-width:0; }
   .panel { background:var(--panel); border-radius:.8rem; padding:.5rem .7rem; min-width:0; }
   .dim { color:var(--dim); }
@@ -36,7 +37,7 @@
   #top { justify-content:space-between; font-size:1rem; }
   #clock { font-size:1.6rem; font-weight:700; }
   #gps { flex:1; text-align:center; }
-  #gps.bad { color:var(--late); } #gps.good { color:var(--ok); }
+  #gps.bad { color:var(--red); } #gps.good { color:var(--green); }
   #sectionBox .big { font-size:1.4rem; font-weight:700; }
   #startBtns button { flex:1; padding:.9rem .3rem; font-size:1.15rem; }
   #startNext { background:#1f6f3f; } #startNow { background:#7a5b12; }
@@ -50,7 +51,11 @@
   #adviceLabel { font-size:1.05rem; }
   #advice { font-size:9rem; font-size:min(58cqh, 44cqw); font-weight:800; line-height:1; }
   #verdict { font-size:1.8rem; font-weight:800; white-space:nowrap; }
-  .late { color:var(--late); } .early { color:var(--early); } .ok { color:var(--ok); }
+  #advice.small { font-size:min(40cqh, 20cqw); color:var(--red); }
+  /* Late is green (go faster), early is red (slow down), yellow is inside the tolerance. */
+  .late { color:var(--green); } .early { color:var(--red); } .ok { color:var(--warn); }
+  #lock.on { background:#7a5b12; }
+  #nav #lock { flex:2; overflow:hidden; text-overflow:ellipsis; }
   #info { justify-content:space-between; font-size:1.15rem; white-space:nowrap; }
   #press button { flex:1; padding:0; height:9rem; font-size:3.4rem; font-weight:800;
                   border-radius:1rem; }
@@ -104,7 +109,7 @@
   <div class="clip"><div class="dim">next control</div><div id="ctrlName" class="clip">-</div></div>
   <div id="ideal">
     <div>pass at <b id="idealClock" class="num">--:--:--.-</b></div>
-    <div class="dim">from start <span id="idealRel" class="num">-</span></div>
+    <div class="dim"><span id="idealRel" class="num">-</span></div>
     <div id="countdown" class="num">-</div>
   </div>
 </div>
@@ -118,7 +123,6 @@
 <div id="info" class="row panel num">
   <span>speed <b id="speed">--</b></span>
   <span>to go <b id="togo">--</b> m</span>
-  <span>at this speed <b id="err">--</b></span>
 </div>
 
 <div id="press" class="row">
@@ -131,7 +135,7 @@
 
 <div id="nav" class="row">
   <button id="prev">&lt; previous</button>
-  <button id="undo">undo press</button>
+  <button id="lock">lock</button>
   <button id="next">next &gt;</button>
 </div>
 
@@ -291,6 +295,7 @@ var st = store.get("state", { stage: 0, sec: 0, ctl: 0, starts: {}, offset: 0, l
 var tracker = makeTracker(true);
 var sync = null, usedPress = {};
 var gpsTimes = [], gpsClockDiff = null, gpsAcc = null;
+var TOLERANCE = 0.9;  // s, the band shown in yellow
 
 function save() { store.set("state", st); }
 function now() { return Date.now() + st.offset * 1000; }
@@ -351,6 +356,15 @@ function renderStatic() {
   $("ctrlName").textContent = c ? c.name : (s ? "end" : "-");
   $("idealRel").textContent = c ? fmtRel(c.t) : "-";
   $("idealClock").textContent = c && t0 != null ? fmtClock(t0 + c.t * 1000, true) : "--:--:--.-";
+  // Locked: nothing that moves the target or the start reacts to a touch.
+  var locked = !!st.locked;
+  ["stageSel", "setBtn", "clearStart", "prev", "next"].forEach(function (id) {
+    $(id).disabled = locked;
+  });
+  document.querySelectorAll("[data-adj]").forEach(function (b) { b.disabled = locked; });
+  $("startNext").disabled = $("startNow").disabled = locked && t0 != null;
+  $("lock").className = locked ? "on" : "";
+  $("lock").textContent = locked ? "hold to unlock" : "lock";
   var last = st.log[st.log.length - 1];
   $("last").textContent = last ? "last: " + last.name + "  estimated " + signed(last.dif) +
     " s  (passed " + last.at + ")" : "";
@@ -369,7 +383,12 @@ function tick() {
   var v = tracker.v || 0;
   $("speed").textContent = tracker.last ? (v * 3.6).toFixed(0) : "--";
   // GPS status
-  var age = tracker.last ? (Date.now() - tracker.last.rx) / 1000 : 99;
+  var age = tracker.last ? (t - tracker.last.rx) / 1000 : 99;
+  var adv = $("advice"), lost = age > 3;
+  var setAdvice = function (text, cls) {
+    adv.textContent = lost ? "NO GPS" : text;
+    adv.className = "num " + (lost ? "small" : cls || "");
+  };
   var g = $("gps");
   if (age > 3) { g.className = "bad clip"; g.textContent = gpsError || "GPS: no fix"; }
   else {
@@ -381,7 +400,7 @@ function tick() {
   }
   if (!c || t0 == null) {
     $("countdown").textContent = "-";
-    $("advice").textContent = "--"; $("togo").textContent = "--"; $("err").textContent = "--";
+    setAdvice("--"); $("togo").textContent = "--";
     $("verdict").className = "dim";
     $("verdict").textContent = !section() ? "no controls: check Settings" :
       !c ? "stage finished" : "set the section start";
@@ -390,7 +409,7 @@ function tick() {
   var ideal = t0 + c.t * 1000, left = (ideal - t) / 1000;
   $("countdown").textContent = (left >= 0 ? "in " : "late ") + fmtRel(Math.abs(left));
   if (!sync) {
-    $("advice").textContent = "--"; $("togo").textContent = "--"; $("err").textContent = "--";
+    setAdvice("--"); $("togo").textContent = "--";
     $("verdict").className = "dim"; $("verdict").textContent = "press 500 / 250 / 100";
     if (left < -20) nextControl();
     return;
@@ -403,22 +422,20 @@ function tick() {
   }
   var a = advise(rem, ideal, t, v);
   $("togo").textContent = rem.toFixed(0);
-  $("advice").textContent = a.speed == null ? "MAX" : a.speed > 199 ? "199" : a.speed.toFixed(0);
+  var cls = a.err == null ? "" : a.err > TOLERANCE ? "late" : a.err < -TOLERANCE ? "early" : "ok";
+  setAdvice(a.speed == null ? "MAX" : a.speed > 199 ? "199" : a.speed.toFixed(0), cls);
   var ver = $("verdict");
-  if (a.err == null) { $("err").textContent = "--"; ver.className = "dim"; ver.textContent = "-"; }
-  else {
-    $("err").textContent = signed(a.err) + " s";
-    if (a.err > 0.3) { ver.className = "late"; ver.textContent = "FASTER  " + signed(a.err) + " s"; }
-    else if (a.err < -0.3) { ver.className = "early"; ver.textContent = "SLOWER  " + signed(a.err) + " s"; }
-    else { ver.className = "ok"; ver.textContent = "OK  " + signed(a.err) + " s"; }
-  }
+  ver.className = lost ? "dim" : cls || "dim";
+  ver.textContent = lost ? "distance frozen" : a.err == null ? "-" :
+    (cls === "late" ? "FASTER  " : cls === "early" ? "SLOWER  " : "OK  ") + signed(a.err) + " s";
 }
 
 // Section start
 function setStart(ms) { st.starts[startKey()] = ms; save(); renderStatic(); buzz(60); }
-$("startNext").onclick = function () { setStart(Math.ceil(now() / 60000) * 60000); };
+function lockAndStart(ms) { st.locked = true; setStart(ms); }
+$("startNext").onclick = function () { lockAndStart(Math.ceil(now() / 60000) * 60000); };
 // A section always starts at second 0: "now" takes the nearest full minute.
-$("startNow").onclick = function () { setStart(Math.round(now() / 60000) * 60000); };
+$("startNow").onclick = function () { lockAndStart(Math.round(now() / 60000) * 60000); };
 $("clearStart").onclick = function () { delete st.starts[startKey()]; save(); renderStatic(); };
 document.querySelectorAll("[data-adj]").forEach(function (b) {
   b.onclick = function () {
@@ -437,7 +454,19 @@ document.querySelectorAll("#press button").forEach(function (b) {
   };
   b.addEventListener("pointerdown", fire);
 });
-$("undo").onclick = clearSync;
+// Locking takes a tap, unlocking takes a hold, so a stray touch cannot unlock.
+(function () {
+  var b = $("lock"), timer = null;
+  var setLocked = function (v) { st.locked = v; save(); renderStatic(); buzz(v ? 40 : [40, 40, 40]); };
+  var cancel = function () { clearTimeout(timer); timer = null; };
+  b.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault();
+    if (!st.locked) setLocked(true);
+    else timer = setTimeout(function () { timer = null; setLocked(false); }, 700);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (e) { b.addEventListener(e, cancel); });
+  b.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+})();
 $("next").onclick = nextControl;
 $("prev").onclick = prevControl;
 $("stageSel").onchange = function () { st.stage = Number(this.value); goTo(0, 0); };

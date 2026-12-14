@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101418">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icon-192.png">
+<title>Regularity speed: guide</title>
+<style>
+  body { margin:0 auto; padding:1rem; max-width:46rem; background:#101418; color:#f2f5f7;
+         font:16px/1.45 system-ui, Roboto, Arial, sans-serif; }
+  h1 { font-size:1.5rem; margin:.2rem 0 1rem; }
+  h2 { font-size:1.2rem; margin:1.8rem 0 .5rem; border-bottom:1px solid #344; padding-bottom:.2rem; }
+  h3 { font-size:1rem; margin:1.2rem 0 .3rem; color:#9aa7b3; }
+  a { color:#4da3ff; }
+  .back { display:inline-block; background:#2b3640; color:#f2f5f7; text-decoration:none;
+          padding:.6rem 1rem; border-radius:.7rem; font-weight:600; }
+  table { border-collapse:collapse; width:100%; margin:.4rem 0; }
+  th, td { text-align:left; vertical-align:top; padding:.35rem .5rem; border-bottom:1px solid #2b3640; }
+  th { color:#9aa7b3; font-weight:600; }
+  ol, ul { padding-left:1.3rem; margin:.4rem 0; }
+  li { margin:.25rem 0; }
+  code { background:#1b2229; padding:.1rem .3rem; border-radius:.3rem; }
+  pre { background:#1b2229; padding:.6rem; border-radius:.5rem; overflow:auto; }
+  .g { color:#35c26b; } .r { color:#ff5a4f; } .y { color:#ffc93c; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">&lt; back to the page</a>
+<h1>Regularity speed: guide</h1>
+
+<h2>Quick guide</h2>
+<ol>
+  <li>Open the page from its home-screen icon. Check that <b>GPS</b> is green and that the clock
+      equals the clock in NaviOpen.</li>
+  <li>Choose the stage in the top bar.</li>
+  <li>At the section start, touch <b>START next minute</b> before leaving, or
+      <b>START this minute</b> at the start itself. The page locks.</li>
+  <li>Approaching a control, touch <b>MARK</b> at the moment the distance in NaviOpen changes.</li>
+  <li>Type the distance that just appeared and touch <b>OK</b>.</li>
+  <li>Drive at the big number: <span class="g">green</span> go faster, <span class="r">red</span>
+      slow down, <span class="y">yellow</span> you are within 0.9 s.</li>
+  <li>Mark again when closer. The number is already filled in: touch <b>OK</b>, or correct it
+      with <b>-5 / +5</b>.</li>
+  <li>Take the last mark under 150 m, or touch <b>100</b> when NaviOpen shows 100.</li>
+  <li>The page moves to the next control by itself.</li>
+</ol>
+
+<h2>The screen</h2>
+<table>
+  <tr><th>Item</th><th>Meaning</th></tr>
+  <tr><td>Clock</td><td>Tablet time plus the clock correction, with tenths.</td></tr>
+  <tr><td><b>GPS</b></td><td>Green with a fix; red without. After 3 s without a fix the big
+      number becomes <b>NO GPS</b>.</td></tr>
+  <tr><td><b>Section</b> and <b>start</b></td><td>The section of the card and its start time.
+      A section always starts on a full minute.</td></tr>
+  <tr><td><b>next control</b></td><td>Its name, the clock time to pass it (<b>pass at</b>), its
+      time from the section start as on the card, and the countdown.</td></tr>
+  <tr><td>Big number</td><td>Average speed to hold from here to the control, in km/h.</td></tr>
+  <tr><td>FASTER / SLOWER / OK</td><td>How late (+) or early (-) you would pass at the present
+      speed.</td></tr>
+  <tr><td><b>speed</b></td><td>Present GPS speed.</td></tr>
+  <tr><td><b>app shows</b></td><td>The distance NaviOpen should be showing now. After a MARK it
+      steps once a second with the app. If the two numbers differ, mark again.</td></tr>
+  <tr><td>marks</td><td>Number of marks in use and their spread in metres; green under 5 m.</td></tr>
+  <tr><td><b>last:</b></td><td>The page's estimate of the difference at the last control.</td></tr>
+</table>
+
+<h2>Marks</h2>
+<ul>
+  <li><b>MARK</b> takes the instant at the touch; typing can take as long as it needs.</li>
+  <li>From the second mark the keypad shows the expected number in yellow. A digit replaces it.</li>
+  <li><b>100</b> is a mark of 100 m with no typing.</li>
+  <li>The latest mark counts. Marks taken close to it (up to 1.6 times its distance) are
+      averaged with it. Farther ones are left out.</li>
+  <li>A mark that differs from the latest by more than 40 m is left out, so a mistyped number
+      is corrected by the next mark.</li>
+  <li><b>cancel</b> closes the keypad without a mark.</li>
+</ul>
+
+<h2>Moving between controls</h2>
+<ul>
+  <li>After a mark, the page moves on when the distance reaches zero.</li>
+  <li>With no mark, it moves on 20 s after the ideal time.</li>
+  <li><b>previous</b> holds the control until you touch <b>next</b>.</li>
+  <li>After the last control of a section, the next section needs its own start.</li>
+</ul>
+
+<h2>Lock</h2>
+<ul>
+  <li>A START button locks the stage selector, <b>Settings</b>, <b>clear</b>,
+      <b>-1 min / +1 min</b>, <b>previous / next</b> and the START buttons.</li>
+  <li><b>MARK</b> and <b>100</b> always work.</li>
+  <li>Hold <b>hold to unlock</b> for 0.7 s to unlock. The page unlocks by itself at the end of
+      the stage.</li>
+</ul>
+
+<h2>Settings</h2>
+<table>
+  <tr><th>Item</th><th>Use</th></tr>
+  <tr><td><b>Clock correction</b></td><td>Seconds added to the tablet time so the clock equals
+      NaviOpen. 0 = tablet time.</td></tr>
+  <tr><td><b>MARK delay</b></td><td>Your reaction time between the number changing and the
+      touch. Default 0.3 s. It does not apply to <b>100</b>.</td></tr>
+  <tr><td>Stages</td><td>The card times as text, see below. <b>Save</b> stores them on this
+      device.</td></tr>
+  <tr><td><b>Reset stage progress</b></td><td>Clears the start times of this stage and goes back
+      to its first control. The log is kept.</td></tr>
+  <tr><td><b>Show passes</b></td><td>The estimated difference at every control, by day.</td></tr>
+  <tr><td><b>Copy log</b></td><td>Copies every pass, mark and start as text, to send for
+      checking against the results.</td></tr>
+</table>
+
+<h3>Stage text</h3>
+<pre># ET5
+@ 004DSSR
+006CTV 01:15.2
+007CTV 03:01,9</pre>
+<ul>
+  <li><code>#</code> starts a stage, <code>@</code> starts a section.</li>
+  <li>Then one control per line: name and time from the section start
+      (<code>mm:ss.s</code> or <code>h:mm:ss.s</code>, comma or point).</li>
+</ul>
+
+<h2>Install and update</h2>
+<ul>
+  <li>Open the address in Edge or Chrome, allow <b>Location</b>, then <b>Add to phone</b> or
+      <b>Add to Home screen</b>.</li>
+  <li>It then works without a connection.</li>
+  <li>To update: open it once with a connection, close it, open it again.</li>
+</ul>
+
+<h2>Assumptions</h2>
+<table>
+  <tr><th>Assumption</th><th>If it is wrong</th></tr>
+  <tr><td>NaviOpen shows the distance to the waypoint along the opening car's track, refreshed at
+      each waypoint, with no display delay.</td><td>Far marks are less reliable; near marks stay
+      good.</td></tr>
+  <tr><td>The error of the opening car's track shrinks in proportion as you approach the
+      waypoint.</td><td>If it stays constant to the end, no mark can remove it.</td></tr>
+  <tr><td>The tablet clock, with the correction, equals the NaviOpen clock.</td><td>Every control
+      is off by the clock difference.</td></tr>
+  <tr><td>Sections start on a full minute.</td><td>The start cannot be set to another
+      second.</td></tr>
+  <tr><td>The distance driven comes from the GPS speed (about one fix per second), carried
+      forward for 2 s at most.</td><td>Without fixes the distance freezes: <b>NO GPS</b>.</td></tr>
+  <tr><td>Your reaction to the number changing takes about 0.3 s.</td><td>All marks are early or
+      late by the difference; adjust <b>MARK delay</b>.</td></tr>
+  <tr><td>The control times are the ones typed from the card.</td><td>Hidden controls are not
+      known to the page.</td></tr>
+</table>
+
+<h2>What to expect</h2>
+<p>Figures from replaying six earlier stages of this rally, with simulated marks.</p>
+<table>
+  <tr><th>Case</th><th>Result</th></tr>
+  <tr><td>Opening car's track against your own GPS, legs over 2.5 km</td><td>Half differ by more
+      than 25 m (about 2 s); one in ten by more than 56 m (about 5 s).</td></tr>
+  <tr><td>Last mark between 150 m and 100 m</td><td>About 95 of 100 controls within 0.9 s.</td></tr>
+  <tr><td>Last mark at 500 m</td><td>About 70 of 100 within 0.9 s.</td></tr>
+  <tr><td>Averaging all marks, far ones included</td><td>Worse than using the nearest: about 75
+      of 100.</td></tr>
+</table>
+<ul>
+  <li>The gain is largest on long legs, bendy roads and legs with speed changes, where the
+      opening car's track error and your own speed changes add up.</li>
+  <li>On a leg under about 1 km there is little time: one touch of <b>100</b> is enough.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+  <li>The page must stay on screen. Behind another app the browser stops its clock and GPS; use
+      a second device or split screen.</li>
+  <li>The encrypted stage files of NaviOpen are not read.</li>
+  <li>MARK has been tested with simulated GPS and replayed stages, not yet in a stage.</li>
+</ul>
+
+<p><a class="back" href="index.html">&lt; back to the page</a></p>
+</body>
+</html>

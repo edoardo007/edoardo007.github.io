@@ -178,12 +178,6 @@
     <button data-off="0.1">+0.1</button>
     <span class="dim" id="gpsClock"></span>
   </div>
-  <div class="row" style="margin-top:8px">
-    <span>MARK delay: your reaction time from the number changing to the touch (s):</span>
-    <button data-del="-0.1">-0.1</button>
-    <b id="delVal" class="num">0.3</b>
-    <button data-del="0.1">+0.1</button>
-  </div>
   <p class="dim" style="margin:8px 0">Stages: a line "# name" starts a stage, "@ name" starts a
   section (its times count from that start), then one control per line: name and time
   (h:mm:ss.s or mm:ss,s).</p>
@@ -349,7 +343,6 @@ try { stages = parseStages(stagesText); } catch (e) { stages = parseStages(DEFAU
 var st = store.get("state", { stage: 0, sec: 0, ctl: 0, starts: {}, offset: 0, log: [] });
 var tracker = makeTracker(true);
 var sync = null, marks = [], pend = null, phase = null;
-if (st.delay == null) st.delay = 0.3;
 var gpsTimes = [], gpsClockDiff = null, gpsAcc = null;
 var TOLERANCE = 0.9;  // s, the band shown in yellow
 
@@ -566,7 +559,7 @@ function showPad(text) { $("padVal").textContent = text || "---"; $("padVal").cl
 $("bMark").addEventListener("pointerdown", function (ev) {
   ev.preventDefault();
   if (!tracker.last) return;
-  var at = now() - st.delay * 1000, odo = odoAt(tracker, at);
+  var at = now(), odo = odoAt(tracker, at);
   pend = { at: at, odo: odo, pred: predictedAt(odo), text: "" };
   if (pend.pred != null && pend.pred > 0) { pend.text = String(pend.pred); padFresh = true; }
   else padFresh = false;
@@ -613,7 +606,6 @@ $("stageSel").onchange = function () { st.stage = Number(this.value); st.hold = 
 // Settings
 $("setBtn").onclick = function () {
   $("stagesTxt").value = stagesText; $("offVal").textContent = st.offset.toFixed(1);
-  $("delVal").textContent = st.delay.toFixed(1);
   $("gpsClock").textContent = gpsClockDiff == null ? "" :
     "tablet clock is " + signed(gpsClockDiff) + " s from the last GPS fix time";
   $("logOut").textContent = ""; $("dlg").showModal();
@@ -652,18 +644,12 @@ $("logBtn").onclick = function () {
 $("copyBtn").onclick = function () {
   var all = {};
   logDays().forEach(function (day) { all[day] = store.get("log." + day, []); });
-  var text = JSON.stringify({ offset: st.offset, delay: st.delay, days: all, earlier: st.log });
+  var text = JSON.stringify({ offset: st.offset, days: all, earlier: st.log });
   var show = function () { $("logOut").textContent = text; };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function () { $("logOut").textContent = "log copied"; }, show);
   } else show();
 };
-document.querySelectorAll("[data-del]").forEach(function (b) {
-  b.onclick = function () {
-    st.delay = Math.min(1.5, Math.max(0, Math.round((st.delay + Number(b.dataset.del)) * 10) / 10));
-    $("delVal").textContent = st.delay.toFixed(1); save();
-  };
-});
 document.querySelectorAll("[data-off]").forEach(function (b) {
   b.onclick = function () {
     st.offset = Math.round((st.offset + Number(b.dataset.off)) * 10) / 10;

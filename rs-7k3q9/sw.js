@@ -1,6 +1,6 @@
 // Serves the page from the tablet's own copy, so it runs without a connection.
 // Change the version to make installed tablets fetch a new copy when they are online.
-const CACHE = "regularity-v9";
+const CACHE = "regularity-v10";
 const FILES = ["./", "index.html", "help.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));

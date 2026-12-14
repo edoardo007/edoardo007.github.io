@@ -70,9 +70,11 @@
   #padHead { display:flex; justify-content:space-between; align-items:center; font-size:1.3rem; }
   #padVal { font-size:6rem; line-height:1; }
   #padVal.fresh { color:var(--warn); }
-  #padKeys { display:grid; gap:.5rem; grid-template-columns:repeat(3, minmax(0, 1fr));
+  #padKeys { display:grid; gap:.5rem; grid-template-columns:repeat(12, minmax(0, 1fr));
              grid-template-rows:repeat(5, minmax(0, 1fr)); }
-  #padKeys button { padding:0; font-size:3.2rem; font-weight:800; border-radius:1rem; }
+  #padKeys button { padding:0; font-size:3.2rem; font-weight:800; border-radius:1rem;
+                    grid-column:span 4; }
+  #padKeys .q { grid-column:span 3; }
   #padKeys #padOk { background:#1f6f3f; }
   #padKeys [data-k="x"] { font-size:2rem; }
   #press button.used { outline:.3rem solid var(--warn); outline-offset:-.3rem; }
@@ -163,9 +165,11 @@
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-    <button data-k="-5">-5</button><button data-k="0">0</button><button data-k="+5">+5</button>
-    <button data-k="x">cancel</button><button data-k="b">&#x232B;</button>
-    <button data-k="ok" id="padOk">OK</button>
+    <button class="q" data-k="-5">-5</button><button class="q" data-k="-2">-2</button>
+    <button class="q" data-k="+2">+2</button><button class="q" data-k="+5">+5</button>
+    <button class="q" data-k="x">cancel</button><button class="q" data-k="0">0</button>
+    <button class="q" data-k="b">&#x232B;</button>
+    <button class="q" data-k="ok" id="padOk">OK</button>
   </div>
 </div>
 
@@ -197,8 +201,8 @@
 //CORE-BEGIN
 // Pure logic, also run by the replay test under Node.
 function parseTime(s) {
-  var p = s.trim().replace(",", ".").split(":").map(Number);
-  if (p.some(isNaN) || p.length < 2 || p.length > 3) return NaN;
+  if (!/^(\d+:)?\d+:\d+([.,]\d*)?$/.test(s)) return NaN;
+  var p = s.replace(",", ".").split(":").map(Number);
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
 }
 
@@ -213,11 +217,17 @@ function parseStages(text) {
       if (!stage) { stage = { name: "stage", sections: [] }; stages.push(stage); }
       section = { name: line.slice(1).trim(), controls: [] }; stage.sections.push(section);
     } else {
-      var m = line.match(/^(\S+)\s+(\S+)$/);
+      var m = line.match(/^(.+?)\s+(\S+)$/);
       var t = m ? parseTime(m[2]) : NaN;
       if (!section || isNaN(t)) throw new Error("Cannot read line: " + line);
       section.controls.push({ name: m[1], t: t });
     }
+  });
+  stages.forEach(function (s) {
+    if (!s.sections.length) throw new Error("No section in stage: " + s.name);
+    s.sections.forEach(function (x) {
+      if (!x.controls.length) throw new Error("No control in section: " + x.name);
+    });
   });
   return stages;
 }
@@ -249,10 +259,18 @@ function addFix(tr, fix) {
   tr.last = fix;
 }
 
-// Distance driven at a given moment, carried from the last fix at the last speed (2 s at most).
+// After this long without a fix the GPS counts as lost.
+var GPS_LOST = 3;  // s
+
+function gpsLost(tr, now) {
+  return !tr.last || now - tr.last.rx > GPS_LOST * 1000;
+}
+
+// Distance driven at a given moment, carried from the last fix at the last speed until the
+// GPS counts as lost.
 function odoAt(tr, now) {
   if (!tr.last) return 0;
-  var dt = Math.min(Math.max((now - tr.last.rx) / 1000, -2), 2);
+  var dt = Math.min(Math.max((now - tr.last.rx) / 1000, -GPS_LOST), GPS_LOST);
   return tr.odo + tr.v * dt;
 }
 
@@ -265,6 +283,11 @@ function press(tr, dist, at) {
   return markAt(odoAt(tr, at), dist, at);
 }
 
+// The app's distance is the straight line to the waypoint, so on a bending road a
+// far mark places the waypoint too near. Up to this distance a mark is good enough to tell
+// when the control is passed.
+var NEAR = 150;  // m
+
 // The latest mark counts. Marks taken close to it are averaged with it; farther ones are
 // left out because the road bends, and so is one that disagrees by more than 40 m.
 function solve(marks) {
@@ -274,7 +297,8 @@ function solve(marks) {
   });
   var w = used.reduce(function (a, m) { return a + m.w; }, 0) / used.length;
   var ss = used.reduce(function (a, m) { return a + (m.w - w) * (m.w - w); }, 0);
-  return { w: w, n: used.length, sd: used.length > 1 ? Math.sqrt(ss / (used.length - 1)) : null };
+  return { w: w, n: used.length, sd: used.length > 1 ? Math.sqrt(ss / (used.length - 1)) : null,
+           near: last.dist <= NEAR };
 }
 
 function remaining(tr, sync, now) {
@@ -293,8 +317,8 @@ function advise(rem, idealMs, now, v) {
 //CORE-END
 
 if (typeof module !== "undefined") {
-  module.exports = { parseTime, parseStages, metres, makeTracker, addFix, odoAt, markAt, press,
-                     solve, remaining, advise };
+  module.exports = { parseTime, parseStages, metres, makeTracker, addFix, gpsLost, odoAt, markAt,
+                     press, solve, remaining, advise };
 }
 </script>
 
@@ -341,6 +365,8 @@ var stagesText = store.get("stages", DEFAULT_STAGES);
 var stages;
 try { stages = parseStages(stagesText); } catch (e) { stages = parseStages(DEFAULT_STAGES); }
 var st = store.get("state", { stage: 0, sec: 0, ctl: 0, starts: {}, offset: 0, log: [] });
+if (st.stage >= stages.length) st.stage = 0;
+if (!stages[st.stage].sections[st.sec]) st.sec = st.ctl = 0;
 var tracker = makeTracker(true);
 var sync = null, marks = [], pend = null, phase = null;
 var gpsTimes = [], gpsClockDiff = null, gpsAcc = null;
@@ -352,7 +378,12 @@ function stage() { return stages[Math.min(st.stage, stages.length - 1)]; }
 function section() { var s = stage(); return s && s.sections[st.sec]; }
 function control() { var s = section(); return s && s.controls[st.ctl]; }
 function startKey() { return st.stage + ":" + st.sec; }
-function startMs() { var v = st.starts[startKey()]; return v == null ? null : v; }
+// The start of a section (the present one if not given). A start older than 6 h is left over
+// from an earlier run and counts as not set.
+function startMs(sec) {
+  var v = st.starts[sec == null ? startKey() : st.stage + ":" + sec];
+  return v == null || now() - v > 6 * 3600000 ? null : v;
+}
 
 function fmtClock(ms, tenths) {
   var d = new Date(ms), p = function (n) { return String(n).padStart(2, "0"); };
@@ -392,10 +423,11 @@ function logDays() {
   return days.sort().reverse();
 }
 
-function clearSync() {
-  sync = null; marks = []; phase = null; pend = null; $("pad").hidden = true;
+function dropMarks() {
+  sync = null; marks = []; phase = null;
   document.querySelectorAll("#press button").forEach(function (b) { b.classList.remove("used"); });
 }
+function clearSync() { dropMarks(); pend = null; $("pad").hidden = true; }
 
 function goTo(sec, ctl) {
   var s = stage();
@@ -465,14 +497,13 @@ function tick() {
   var v = tracker.v || 0;
   $("speed").textContent = tracker.last ? (v * 3.6).toFixed(0) : "--";
   // GPS status
-  var age = tracker.last ? (t - tracker.last.rx) / 1000 : 99;
-  var adv = $("advice"), lost = age > 3;
+  var adv = $("advice"), lost = gpsLost(tracker, t);
   var setAdvice = function (text, cls) {
     adv.textContent = lost ? "NO GPS" : text;
     adv.className = "num " + (lost ? "small" : cls || "");
   };
   var g = $("gps");
-  if (age > 3) { g.className = "bad clip"; g.textContent = gpsError || "GPS: no fix"; }
+  if (lost) { g.className = "bad clip"; g.textContent = gpsError || "GPS: no fix"; }
   else {
     var hz = gpsTimes.length > 1 ?
       (gpsTimes.length - 1) * 1000 / (gpsTimes[gpsTimes.length - 1] - gpsTimes[0]) : 0;
@@ -494,11 +525,14 @@ function tick() {
     setAdvice("--"); $("togo").textContent = "--"; $("spread").textContent = "";
     $("verdict").className = "dim";
     $("verdict").textContent = st.hold ? "held: next to go on" : "MARK or 100";
-    if (left < -20 && !st.hold) nextControl();
+    // Not while a mark is being typed: it belongs to this control.
+    if (left < -20 && !st.hold && !pend) nextControl();
     return;
   }
   var rem = remaining(tracker, sync, t);
   if (rem <= 0) {
+    // A far mark cannot tell where the control is: it runs out and a new mark is needed.
+    if (!sync.near) { dropMarks(); return; }
     var passMs = t - (v > 0.5 ? (-rem / v) * 1000 : 0);
     recordPass(c, ideal, passMs); buzz([80, 60, 80]); nextControl();
     return;
@@ -535,10 +569,34 @@ document.querySelectorAll("[data-adj]").forEach(function (b) {
   };
 });
 
-function addMark(m, src, predicted) {
+// A near mark tells when the car arrives, so it goes to the control whose ideal time is
+// nearest to that. This puts the page right after an arrival more than 20 s late, when it has
+// already moved on, and after a touch that was not meant.
+function retarget(m, v) {
+  if (st.hold || m.dist > NEAR || !(v > 1)) return;
+  var s = section(), t0 = startMs();
+  if (t0 == null) {
+    // No start yet: the mark is for the last control of the section before.
+    if (st.ctl === 0 && st.sec > 0 && startMs(st.sec - 1) != null) {
+      goTo(st.sec - 1, stage().sections[st.sec - 1].controls.length - 1);
+    }
+    return;
+  }
+  var arrive = (m.at - t0) / 1000 + m.dist / v, best = 0;
+  s.controls.forEach(function (c, i) {
+    if (Math.abs(c.t - arrive) < Math.abs(s.controls[best].t - arrive)) best = i;
+  });
+  if (best !== st.ctl) goTo(st.sec, best);
+}
+
+// fix is the last GPS fix at the touch; its position is logged to check the marks afterwards.
+function addMark(m, src, predicted, fix) {
+  retarget(m, fix.speed != null ? fix.speed : tracker.v);
   marks.push(m); sync = solve(marks);
   logEvent({ k: "mark", src: src, d: m.dist, pred: predicted, at: fmtClock(m.at, true),
-             n: sync.n, sd: sync.sd == null ? null : Math.round(sync.sd * 10) / 10 });
+             n: sync.n, sd: sync.sd == null ? null : Math.round(sync.sd * 10) / 10,
+             lat: +fix.lat.toFixed(6), lon: +fix.lon.toFixed(6), age: Math.round(m.at - fix.rx),
+             v: Math.round(tracker.v * 10) / 10, odo: Math.round((m.w - m.dist) * 10) / 10 });
 }
 function predictedAt(odo) { return sync ? Math.round(sync.w - odo) : null; }
 
@@ -546,9 +604,10 @@ function predictedAt(odo) { return sync ? Math.round(sync.w - odo) : null; }
 document.querySelectorAll("#press button[data-d]").forEach(function (b) {
   b.addEventListener("pointerdown", function (ev) {
     ev.preventDefault();
-    if (!tracker.last) return;
     var t = now();
-    addMark(press(tracker, Number(b.dataset.d), t), "key", predictedAt(odoAt(tracker, t)));
+    if (gpsLost(tracker, t)) return;
+    addMark(press(tracker, Number(b.dataset.d), t), "key", predictedAt(odoAt(tracker, t)),
+            tracker.last);
     b.classList.add("used"); buzz(40);
   });
 });
@@ -558,9 +617,9 @@ var padFresh = false;
 function showPad(text) { $("padVal").textContent = text || "---"; $("padVal").className = "num" + (padFresh ? " fresh" : ""); }
 $("bMark").addEventListener("pointerdown", function (ev) {
   ev.preventDefault();
-  if (!tracker.last) return;
   var at = now(), odo = odoAt(tracker, at);
-  pend = { at: at, odo: odo, pred: predictedAt(odo), text: "" };
+  if (gpsLost(tracker, at)) return;
+  pend = { at: at, odo: odo, pred: predictedAt(odo), text: "", fix: tracker.last };
   if (pend.pred != null && pend.pred > 0) { pend.text = String(pend.pred); padFresh = true; }
   else padFresh = false;
   showPad(pend.text); $("pad").hidden = false; buzz(40);
@@ -574,12 +633,13 @@ document.querySelectorAll("#padKeys button").forEach(function (b) {
     if (k === "ok") {
       var v = parseInt(pend.text, 10);
       if (!(v > 0)) return;
-      addMark(markAt(pend.odo, v, pend.at), "mark", pend.pred);
-      phase = pend.at; pend = null; $("pad").hidden = true; $("bMark").classList.add("used");
+      var p = pend;
+      addMark(markAt(p.odo, v, p.at), "mark", p.pred, p.fix);
+      phase = p.at; pend = null; $("pad").hidden = true; $("bMark").classList.add("used");
       buzz([40, 40, 40]); return;
     }
     if (k === "b") pend.text = padFresh ? "" : pend.text.slice(0, -1);
-    else if (k === "-5" || k === "+5") {
+    else if (k[0] === "-" || k[0] === "+") {
       pend.text = String(Math.max(0, (parseInt(pend.text, 10) || 0) + Number(k)));
     } else if (padFresh) pend.text = k;
     else if (pend.text.length < 4) pend.text = (pend.text === "0" ? "" : pend.text) + k;
@@ -617,7 +677,9 @@ $("saveBtn").onclick = function () {
     if (!parsed.length) throw new Error("No stage found");
     stages = parsed; stagesText = $("stagesTxt").value; store.set("stages", stagesText);
     if (st.stage >= stages.length) st.stage = 0;
-    goTo(Math.min(st.sec, stage().sections.length - 1), st.ctl); $("dlg").close();
+    var x = stage().sections[st.sec];
+    if (x && st.ctl < x.controls.length) goTo(st.sec, st.ctl); else goTo(0, 0);
+    $("dlg").close();
   } catch (e) { alert(e.message); }
 };
 $("resetBtn").onclick = function () {
@@ -664,7 +726,7 @@ function onFix(pos) {
   gpsError = ""; gpsAcc = c.accuracy; gpsClockDiff = (rx - pos.timestamp) / 1000;
   gpsTimes.push(rx); if (gpsTimes.length > 20) gpsTimes.shift();
   addFix(tracker, { t: pos.timestamp, rx: rx + st.offset * 1000, lat: c.latitude,
-                    lon: c.longitude, speed: c.speed == null || isNaN(c.speed) ? null : c.speed });
+                    lon: c.longitude, speed: c.speed >= 0 ? c.speed : null });
 }
 function onGpsError(e) { gpsError = "GPS: " + e.message; }
 if (navigator.geolocation) {

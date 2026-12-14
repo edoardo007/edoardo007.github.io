@@ -42,8 +42,9 @@
   <li>Drive at the big number: <span class="g">green</span> go faster, <span class="r">red</span>
       slow down, <span class="y">yellow</span> you are within 0.9 s.</li>
   <li>Mark again when closer. The number is already filled in: touch <b>OK</b>, or correct it
-      with <b>-5 / +5</b>.</li>
-  <li>Take the last mark under 150 m, or touch <b>100</b> when NaviOpen shows 100.</li>
+      with <b>-5 -2 +2 +5</b>.</li>
+  <li>Take the last mark under 150 m, or touch <b>100</b> when NaviOpen shows 100. Only such
+      a mark tells the page when the control is passed.</li>
   <li>The page moves to the next control by itself.</li>
 </ol>
 
@@ -76,15 +77,22 @@
       averaged with it. Farther ones are left out.</li>
   <li>A mark that differs from the latest by more than 40 m is left out, so a mistyped number
       is corrected by the next mark.</li>
+  <li>A mark above 150 m gives the speed to hold, not the pass. On a bending road it reads
+      short, so the speed is too low until the next mark. When its distance runs out the page
+      asks for a new mark.</li>
+  <li>A mark under 150 m goes to the control whose ideal time is nearest to your arrival. If you
+      are more than 20 s late and the page has moved on, it comes back.</li>
+  <li>With <b>NO GPS</b> a touch on <b>MARK</b> or <b>100</b> does nothing.</li>
   <li><b>cancel</b> closes the keypad without a mark.</li>
 </ul>
 
 <h2>Moving between controls</h2>
 <ul>
-  <li>After a mark, the page moves on when the distance reaches zero.</li>
-  <li>With no mark, it moves on 20 s after the ideal time.</li>
+  <li>After a mark under 150 m, the page moves on when the distance reaches zero.</li>
+  <li>Without one, it moves on 20 s after the ideal time, but not while the keypad is open.</li>
   <li><b>previous</b> holds the control until you touch <b>next</b>.</li>
   <li>After the last control of a section, the next section needs its own start.</li>
+  <li>A start older than 6 h counts as not set.</li>
 </ul>
 
 <h2>Lock</h2>
@@ -119,6 +127,7 @@
   <li><code>#</code> starts a stage, <code>@</code> starts a section.</li>
   <li>Then one control per line: name and time from the section start
       (<code>mm:ss.s</code> or <code>h:mm:ss.s</code>, comma or point).</li>
+  <li>Every stage needs a section and every section a control.</li>
 </ul>
 
 <h2>Install and update</h2>
@@ -132,17 +141,21 @@
 <h2>Assumptions</h2>
 <table>
   <tr><th>Assumption</th><th>If it is wrong</th></tr>
-  <tr><td>NaviOpen shows the distance to the waypoint along the opening car's track, refreshed at
-      each waypoint, with no display delay.</td><td>Far marks are less reliable; near marks stay
-      good.</td></tr>
-  <tr><td>The error of the opening car's track shrinks in proportion as you approach the
-      waypoint.</td><td>If it stays constant to the end, no mark can remove it.</td></tr>
+  <tr><td>The distance NaviOpen shows is the straight line to the waypoint, with no display
+      delay. The page uses only this distance and the card times: it does not know the
+      waypoint's position, the distance along the road or the average speed to keep.</td>
+      <td>On a bending road a far mark reads short, and <b>app shows</b> drops faster than the
+      app's number; near marks stay good.</td></tr>
+  <tr><td>The last 150 m to the waypoint are close to a straight line.</td><td>With a hairpin
+      just before the waypoint the page passes it early; mark again under 100 m.</td></tr>
+  <tr><td>You pass each control nearer to its own ideal time than to its neighbour's.</td><td>The
+      mark goes to the wrong control; use <b>previous / next</b>.</td></tr>
   <tr><td>The tablet clock, with the correction, equals the NaviOpen clock.</td><td>Every control
       is off by the clock difference.</td></tr>
   <tr><td>Sections start on a full minute.</td><td>The start cannot be set to another
       second.</td></tr>
   <tr><td>The distance driven comes from the GPS speed (about one fix per second), carried
-      forward for 2 s at most.</td><td>Without fixes the distance freezes: <b>NO GPS</b>.</td></tr>
+      forward for 3 s at most.</td><td>Without fixes the distance freezes: <b>NO GPS</b>.</td></tr>
   <tr><td>The number changes at a steady rate, so your touch has only a random error and no
       delay is applied.</td><td>All marks are late by your reaction time.</td></tr>
   <tr><td>The control times are the ones typed from the card.</td><td>Hidden controls are not
@@ -157,6 +170,8 @@
       than 25 m (about 2 s); one in ten by more than 56 m (about 5 s).</td></tr>
   <tr><td>Last mark between 150 m and 100 m</td><td>About 95 of 100 controls within 0.9 s.</td></tr>
   <tr><td>Last mark at 500 m</td><td>About 70 of 100 within 0.9 s.</td></tr>
+  <tr><td>Road against straight line</td><td>At 150 m the road is 1 m longer (one in ten: 10 m).
+      At 1000 m it is 22 m longer (one in ten: 140 m).</td></tr>
   <tr><td>Averaging all marks, far ones included</td><td>Worse than using the nearest: about 75
       of 100.</td></tr>
 </table>

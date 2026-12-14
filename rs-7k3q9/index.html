@@ -59,8 +59,8 @@
   #info { justify-content:space-between; font-size:1.15rem; white-space:nowrap; }
   #press button { flex:1; padding:0; height:9rem; font-size:2.7rem; font-weight:800;
                   border-radius:1rem; }
-  #press #bMark { flex:1.5; background:#1f6f3f; }
-  #b500 { background:#3b4a8a; } #b250 { background:#7a4a9a; } #b100 { background:#a4462f; }
+  #press #bMark { flex:3; background:#1f6f3f; font-size:3.6rem; }
+  #b100 { background:#a4462f; }
   #togo { font-size:2.2rem; line-height:1; }
   #info { align-items:baseline; }
   #spread.good { color:var(--green); } #spread.poor { color:var(--warn); }
@@ -132,7 +132,7 @@
 <div id="main" class="panel">
   <div id="adviceLabel" class="dim">average speed to hold (km/h)</div>
   <div id="advice" class="num">--</div>
-  <div id="verdict">press 500 / 250 / 100</div>
+  <div id="verdict">MARK or 100</div>
 </div>
 
 <div id="info" class="row panel num">
@@ -143,8 +143,6 @@
 
 <div id="press" class="row">
   <button id="bMark">MARK</button>
-  <button id="b500" data-d="500">500</button>
-  <button id="b250" data-d="250">250</button>
   <button id="b100" data-d="100">100</button>
 </div>
 
@@ -181,7 +179,7 @@
     <span class="dim" id="gpsClock"></span>
   </div>
   <div class="row" style="margin-top:8px">
-    <span>MARK delay: time from the app's number changing to your touch (s):</span>
+    <span>MARK delay: your reaction time from the number changing to the touch (s):</span>
     <button data-del="-0.1">-0.1</button>
     <b id="delVal" class="num">0.3</b>
     <button data-del="0.1">+0.1</button>
@@ -196,6 +194,7 @@
     <button id="resetBtn">Reset stage progress</button>
     <button id="logBtn">Show passes</button>
     <button id="copyBtn">Copy log</button>
+    <a href="help.html"><button type="button">Guide</button></a>
   </div>
   <pre id="logOut"></pre>
 </dialog>
@@ -501,7 +500,7 @@ function tick() {
   if (!sync) {
     setAdvice("--"); $("togo").textContent = "--"; $("spread").textContent = "";
     $("verdict").className = "dim";
-    $("verdict").textContent = st.hold ? "held: next to go on" : "MARK or 500 / 250 / 100";
+    $("verdict").textContent = st.hold ? "held: next to go on" : "MARK or 100";
     if (left < -20 && !st.hold) nextControl();
     return;
   }
@@ -550,7 +549,7 @@ function addMark(m, src, predicted) {
 }
 function predictedAt(odo) { return sync ? Math.round(sync.w - odo) : null; }
 
-// Shortcut presses: act on touch down, not on release.
+// Shortcut press: acts on touch down, not on release.
 document.querySelectorAll("#press button[data-d]").forEach(function (b) {
   b.addEventListener("pointerdown", function (ev) {
     ev.preventDefault();
